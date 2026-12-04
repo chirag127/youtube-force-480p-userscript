@@ -1,3 +1,5 @@
+> Maintained in [chirag127/youtube-force-480p-userscript](https://github.com/chirag127/youtube-force-480p-userscript). [Install](https://raw.githubusercontent.com/chirag127/youtube-force-480p-userscript/main/youtube-force-480p.user.js) · [Catalog](https://chirag127.github.io/userscripts/)
+
 # ↓ YouTube Force Max Resolution
 
 Caps YouTube video quality at **480p** so a VM or software decoder never has to handle
@@ -14,7 +16,7 @@ the audio plays. Capping at 480p keeps decode trivial and playable.
 
 First read the shared **[userscript install guide](https://github.com/chirag127/userscript-install-guide)** (how to set up ScriptCat / Tampermonkey). Then click:
 
-**[Install youtube-force-480p-userscript.user.js](https://github.com/chirag127/youtube-force-480p-userscript/raw/main/youtube-force-480p-userscript.user.js)**
+**[Install youtube-force-480p.user.js](https://raw.githubusercontent.com/chirag127/youtube-force-480p-userscript/main/youtube-force-480p.user.js)**
 
 ## Use
 
