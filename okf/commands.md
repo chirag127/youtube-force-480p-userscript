@@ -25,4 +25,4 @@ Healthy output: `SAME` (verified 2026-12-07).
 
 ## Manual test
 
-Install the script, play a YouTube video, open Stats for nerds. Resolution should stay at 480p or lower with no static.
+Install the script, play a YouTube video, open Stats for nerds. The intended result is 480p or lower with no static. [GUESS] Not verified; the `isTypeSupported` filter may rarely match real codec strings (see architecture.md).

@@ -1,9 +1,13 @@
 > Maintained in [chirag127/youtube-force-480p-userscript](https://github.com/chirag127/youtube-force-480p-userscript). [Install](https://raw.githubusercontent.com/chirag127/youtube-force-480p-userscript/main/youtube-force-480p.user.js) · [Catalog](https://chirag127.github.io/userscripts/)
 
-# ↓ YouTube Force Max Resolution
+# YouTube Force 480p
 
-Caps YouTube video quality at **480p** so a VM or software decoder never has to handle
-1080p VP9/AV1 frames it cannot render. No extension, no GPU required.
+The script's `@name` is "YouTube Force Max Resolution", but it caps resolution rather than maximizing it.
+
+Tries to cap YouTube video quality at **480p** so a VM or software decoder does not have to handle
+1080p VP9/AV1 frames it cannot render. No GPU required; it needs a userscript manager extension (ScriptCat or Tampermonkey).
+
+[GUESS] Whether the cap actually takes effect has not been verified. See the limitations below.
 
 ## Why this exists
 
@@ -22,14 +26,20 @@ First read the shared **[userscript install guide](https://github.com/chirag127/
 
 Open YouTube. The script automatically:
 
-1. Patches `MediaSource.isTypeSupported` so VP9/AV1 formats above 480p are reported as unsupported
-2. Downscaling transform on any video element above 480p
+1. Patches `MediaSource.isTypeSupported` to return false for type strings that match `vp09.00.51.08`, `vp09.00.51.09` or any `av01.` string **and** contain an `NNNp` height token above `MAX_HEIGHT`. Other VP9 profiles and levels are never filtered.
+2. Applies `transform: scale(0.5)` to any `video` element whose `videoHeight` is above `MAX_HEIGHT` or whose `videoWidth` is above 854. This shrinks the displayed size only; the decoded resolution does not change.
 
-Change `MAX_HEIGHT` in the source to `720` if you want a higher cap.
+### Limitations
+
+- Real MSE type strings (for example `video/webm; codecs="vp09.00.51.08"`) usually carry no `NNNp` token, so the `isTypeSupported` filter may rarely or never match. [GUESS]
+- The patch is installed only once a `.html5-video-player` element exists, which may be after the player has already probed codecs.
+- A MutationObserver on the whole document re-runs the check on every DOM mutation and is never disconnected, which adds runtime cost on YouTube's busy DOM.
+
+To raise the cap, change `MAX_HEIGHT` in the source (for example to `720`). The width threshold `854` is hardcoded, so with `MAX_HEIGHT = 720` a 1280x720 video would still be scaled to 0.5 unless you also edit that number.
 
 ## Verify it's working
 
-Open DevTools → Console — you should see no codec errors. Right-click the player → **Stats for nerds** — the resolution should stay at 480p or lower.
+The script logs nothing to the Console. Right-click the player and open **Stats for nerds**, then check the current resolution. The intent is 480p or lower, but this is not confirmed to work (see Limitations).
 
 ## License
 
@@ -52,4 +62,4 @@ No build and no dependencies. Check syntax with `node --check youtube-force-480p
 
 ## Configuration
 
-Edit `MAX_HEIGHT` (default `480`) near the top of the script.
+Edit `MAX_HEIGHT` (default `480`) near the top of the script. The `854` width threshold in `setQualityCap()` is separate and hardcoded.
