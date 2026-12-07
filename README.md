@@ -36,17 +36,20 @@ Open DevTools → Console — you should see no codec errors. Right-click the pl
 [MIT](LICENSE) © 2026 chirag127
 
 <!-- okf-bundle -->
-## 🧠 Knowledge bundle (OKF)
+## Project layout
 
-This repository ships its documentation as an
-**Open Knowledge Format** bundle in `okf/` —
-written so both a human and an AI agent can understand the script without reading the code.
-
-| File | Contents |
+| Path | Contents |
 |------|----------|
-| `okf/bundle.md` | Overview of the collection |
-| `okf/index.md` | Catalogue of concepts |
-| `okf/concepts/` | Shared knowledge (architecture, metadata, testing, DOM notes) |
-| `okf/scripts/` | This script's own note (where applicable) |
+| `youtube-force-480p.user.js` | The userscript (the product) |
+| `youtube-force-480p-userscript.user.js` | Byte-identical copy of the script |
+| `AGENTS.md` | Agent instructions |
+| `okf/index.md` | Knowledge bundle (OKF v0.3) index |
+| `okf/architecture.md`, `okf/commands.md`, `okf/decisions.md` | Topic notes |
 
-Regenerate every repository's copy from the canonical bundle with `node okf/sync-okf.mjs`.
+## Test
+
+No build and no dependencies. Check syntax with `node --check youtube-force-480p.user.js` (no output, exit 0). Live behavior needs a manual check in the browser (see above).
+
+## Configuration
+
+Edit `MAX_HEIGHT` (default `480`) near the top of the script.
