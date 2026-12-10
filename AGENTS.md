@@ -6,15 +6,20 @@ Single-file userscript. `youtube-force-480p.user.js` at repo root IS the product
 
 YouTube's adaptive player picks the highest quality the network and screen allow. In a VM
 without a GPU, 1080p VP9/AV1 decode can succeed but the compositor cannot render the frames
-— you see static. This script caps quality at 480p by:
+— you see static. This script caps quality at 480p by answering the player's size probes:
 
-1. Patching `MediaSource.isTypeSupported` so VP9/AV1 formats above 480p are reported as unsupported
-2. Applying a CSS transform scale to any video element above 480p
+1. `MediaSource.isTypeSupported(type)`: returns false for video types whose `width=`/`height=` parameters exceed the cap.
+2. `MediaCapabilities.prototype.decodingInfo(config)`: resolves `supported: false` when `config.video` exceeds the cap.
+
+The player drops formats it is told it cannot decode. Do not go back to matching `NNNp`
+tokens in codec strings or CSS-scaling the video: real probes carry no such token, and CSS
+changes only the displayed size.
 
 ## Rules
 
-- One file, zero deps, `@grant none`. Runs at `document-start`.
-- Change `MAX_HEIGHT` in the source to adjust the cap (default 480).
+- One file, zero deps, `@grant none`. Runs at `document-start`; patch at top level, never behind a DOM check.
+- Change `MAX_HEIGHT` in the source to adjust the cap (default 480). The width limit is derived from it.
+- Keep `@namespace` and the `youtube-force-480p.user.js` path stable; bump `@version` on every change.
 - No hotkeys, no UI panel — silent background patch.
 
 ## Install docs

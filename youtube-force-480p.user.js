@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         YouTube Force Max Resolution
+// @name         YouTube Force 480p
 // @namespace    https://github.com/chirag127
-// @version      1.0.0
+// @version      1.1.0
 // @description  Caps YouTube video quality at 480p so the VM/software decoder never has to handle 1080p VP9/AV1 frames it cannot render. Works without a GPU.
 // @author       chirag127
 // @license      MIT
@@ -23,55 +23,72 @@
   /* ------------------------------------------------------------------ *
    * YouTube's adaptive player picks the highest quality the network
    * and screen allow. In a VM without a GPU, 1080p VP9/AV1 decode
-   * succeeds but the compositor cannot render the frames — you see
-   * static. Capping at 480p (or 720p) keeps decode trivial.
+   * succeeds but the compositor cannot render the frames: you see
+   * static. Capping at 480p keeps decode trivial.
+   *
+   * Before it lists formats, the player asks the browser which sizes
+   * it can decode, for example
+   *   MediaSource.isTypeSupported('video/webm; codecs="vp9"; width=3840; height=2160')
+   *   navigator.mediaCapabilities.decodingInfo({ video: { width: 3840, height: 2160, ... } })
+   * Answering "unsupported" for every size above the cap removes those
+   * formats from the player's list, so it never fetches or decodes them.
    * ------------------------------------------------------------------ */
 
-  const MAX_HEIGHT = 480; // change to 720 if you want a higher cap
+  const MAX_HEIGHT = 480; // change to 720 for a 720p cap
+  // Long side of a 16:9 frame at the cap (854 for 480p, 1280 for 720p).
+  const MAX_WIDTH = Math.ceil((MAX_HEIGHT * 16) / 9);
+  const FLAG = "__ytForce480pPatched";
 
-  function setQualityCap() {
-    const player = document.querySelector(".html5-video-player");
-    if (!player) return;
-
-    // YouTube stores the quality list on the player via the ytplayer config.
-    // We intercept the setter path by patching the media query / format list
-    // through the player's quality-menu options.
-    const menu = document.querySelector(".ytp-settings-menu") ||
-                 document.querySelector("[aria-label*=\"Quality\" i]") ||
-                 document.querySelector("[role=\"menuitem\"][aria-label*=\"p\"] i");
-
-    // Patch MediaSource.isTypeSupported to reject high-resolution VP9/AV1
-    // formats so the format picker never offers them.
-    if (window.MediaSource && !window.MediaSource.__h264Patched) {
-      const orig = window.MediaSource.isTypeSupported;
-      window.MediaSource.isTypeSupported = function (type) {
-        const t = String(type);
-        // Reject VP9/AV1 at 1080p+ profiles that need GPU decode
-        if (/(vp09\.00\.51\.0[89]|av01\.)/i.test(t)) {
-          const m = t.match(/(\d{3,4})p/);
-          if (m && Number(m[1]) > MAX_HEIGHT) return false;
-        }
-        return orig.apply(this, arguments);
-      };
-      window.MediaSource.__h264Patched = true;
-    }
-
-    // Also patch HTMLVideoElement so any 1080p+ video element is downscaled
-    const vids = document.querySelectorAll("video");
-    for (const vid of vids) {
-      if (vid.videoHeight > MAX_HEIGHT || vid.videoWidth > 854) {
-        vid.style.transform = "scale(0.5)";
-        vid.style.transformOrigin = "top left";
-      }
-    }
+  /** True when a frame of this size is above the cap. */
+  function exceedsCap(width, height) {
+    const w = Number(width) || 0;
+    const h = Number(height) || 0;
+    // Both known: compare the short side, so vertical 480p (480x854) stays allowed.
+    if (w && h) return Math.min(w, h) > MAX_HEIGHT;
+    if (h) return h > MAX_HEIGHT;
+    if (w) return w > MAX_WIDTH;
+    return false;
   }
 
-  // Run once at start, then re-check when the player inits / quality menu opens
-  setQualityCap();
-  const obs = new MutationObserver(() => setQualityCap());
-  obs.observe(document.documentElement, { childList: true, subtree: true });
+  /** Reads `width=` and `height=` parameters from an MSE type string. */
+  function sizeFromType(type) {
+    const t = String(type);
+    const w = /(?:^|;)\s*width\s*=\s*(\d+)/i.exec(t);
+    const h = /(?:^|;)\s*height\s*=\s*(\d+)/i.exec(t);
+    return { width: w ? w[1] : 0, height: h ? h[1] : 0 };
+  }
 
-  setTimeout(() => setQualityCap(), 1500);
-  setTimeout(() => setQualityCap(), 3000);
-  setTimeout(() => setQualityCap(), 6000);
+  let patched = 0;
+
+  // 1. MediaSource.isTypeSupported: the MSE size probe.
+  const MS = window.MediaSource;
+  if (MS && typeof MS.isTypeSupported === "function" && !MS[FLAG]) {
+    const orig = MS.isTypeSupported;
+    MS.isTypeSupported = function (type) {
+      if (/^\s*video\//i.test(String(type))) {
+        const size = sizeFromType(type);
+        if (exceedsCap(size.width, size.height)) return false;
+      }
+      return orig.apply(this, arguments);
+    };
+    MS[FLAG] = true;
+    patched++;
+  }
+
+  // 2. MediaCapabilities.decodingInfo: the modern capability query.
+  const MC = window.MediaCapabilities && window.MediaCapabilities.prototype;
+  if (MC && typeof MC.decodingInfo === "function" && !MC[FLAG]) {
+    const orig = MC.decodingInfo;
+    MC.decodingInfo = function (config) {
+      const video = config && config.video;
+      if (video && exceedsCap(video.width, video.height)) {
+        return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
+      }
+      return orig.apply(this, arguments);
+    };
+    MC[FLAG] = true;
+    patched++;
+  }
+
+  console.debug("[yt-force-480p] patched " + patched + " size probe(s), cap " + MAX_HEIGHT + "p");
 })();
