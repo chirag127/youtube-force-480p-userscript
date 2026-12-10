@@ -1,6 +1,6 @@
-# AGENTS.md - youtube-force-480p-userscript
+# youtube-force-480p
 
-Single-file userscript. `youtube-force-480p-userscript.user.js` at repo root IS the product. No build, no deps, `@grant none`.
+Single-file userscript. `youtube-force-480p.user.js` at repo root IS the product. No build, no deps, `@grant none`.
 
 ## Method
 
@@ -23,38 +23,13 @@ Shared guide: https://github.com/chirag127/userscript-install-guide — link it,
 
 ## Test
 
-`sctl install ./youtube-force-480p-userscript.user.js`, open YouTube, play a video, check
+Install the reviewed artifact through the normal approval flow, open YouTube, play a video, check
 **Stats for nerds** — resolution should stay at 480p or lower. Confirm no static.
 
-<!-- okf-requirement -->
-## 🧠 OKF documentation requirement (mandatory)
+## Why this file remains
 
-**Every repository in this collection MUST ship an Open Knowledge Format (OKF) bundle in `okf/`.**
+These rules preserve this script's platform-specific behavior and compatibility boundaries; the collection guide does not define them.
 
-A repository without `okf/` is **incomplete**, even if the script works.
+## Local syntax check
 
-### What must exist
-
-```
-okf/
-├── bundle.md      overview of the collection
-├── index.md       catalogue of concepts
-├── concepts/      all shared concept notes (architecture, metadata, scriptcat-and-sctl,
-│                  testing, youtube-dom, okf-requirement)
-└── scripts/       THIS repository's own script note (where one applies)
-```
-
-### Rules
-
-1. **Never hand-edit** a repository's `okf/` copy. The canonical bundle is
-   `docs/okf/` in the `c:\ws` monorepo.
-2. After changing the canonical bundle, regenerate every copy:
-   `node okf/sync-okf.mjs`
-3. Verify nothing has drifted: `node okf/sync-okf.mjs --check` - must exit `0`.
-4. `README.md` must link to `okf/`. `AGENTS.md` (this file) must restate this requirement.
-5. When adding a new script, add its note at `docs/okf/scripts/<repo-name>.md` in the canonical
-   bundle first, then sync.
-6. Record durable knowledge here as a concept note: fragile selectors, platform rules,
-   rejected alternatives, and mistakes that already cost time.
-
-Full detail: [`docs/okf/concepts/okf-requirement.md`](docs/okf/concepts/okf-requirement.md)
+Run `node --check youtube-force-480p.user.js` from this repository. This checks syntax, not installed or live-site behavior.
